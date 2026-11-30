@@ -63,7 +63,7 @@ class ParcelsViewModel(
             reduce {
                 copy(
                     loading = false,
-                    parcels = p.getOrDefault(parcels),          // keep the stale list visible if a refresh fails
+                    parcels = p.getOrElse { state.value.parcels },
                     directory = d.getOrDefault(emptyList()),
                     error = (p.exceptionOrNull() ?: d.exceptionOrNull())?.toErrorKey(),
                 )

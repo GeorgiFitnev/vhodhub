@@ -3,7 +3,7 @@ package bg.vhodhub.shared.repo
 import bg.vhodhub.shared.api.*
 import io.ktor.client.request.parameter
 
-/** /api/v1/me/** — calls that need no active context. */
+/** Account operations that do not need an active context. */
 class AccountRepository(private val api: ApiExecutor) {
     suspend fun contexts(): Result<List<ContextDto>> = api.get("$V1/me/contexts")
     suspend fun redeemInvite(code: String): Result<ContextDto> = api.post<RedeemRequest, ContextDto>("$V1/me/invites/redeem", RedeemRequest(code.trim()))
