@@ -1,0 +1,18 @@
+# build output
+build/
+.gradle/
+*.class
+# IDE
+.idea/
+*.iml
+.vscode/
+# secrets
+*.pem
+firebase-*.json
+.env
+# OS
+.DS_Store
+# Xcode / Kotlin native
+Pods/
+xcuserdata/
+local.properties

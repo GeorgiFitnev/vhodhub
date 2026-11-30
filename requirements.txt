@@ -1,0 +1,20 @@
+1. Project Summary: VhodHub
+Purpose: A residential condominium management platform tailored for multi-unit buildings (етажна собственост / вход), streamlining finances, communication, maintenance, governance, and front-desk operations.
+
+Core Roles & Scope:
+
+Домоуправител (Building Manager): Building/unit registry, recurring & one-off fee generation (split equally, per resident, or by идеални части / ownership share), payment tracking, targeted announcements, issue triage/expense logging, document vault, and polls.
+
+Homeowner (Собственик): Unit fee history, building fund transparency, payment proof uploads, binding governance voting, and tenant invite/access management.
+
+Tenant (Наемател): Configurable operational fee view, common-area issue reporting with photos, public announcements/house rules, parcel alerts, and guest pre-authorization.
+
+Porter / Concierge (Портиер): Fast parcel intake (auto-notifying residents), visitor/contractor logging, restricted apartment directory lookup, lobby issue escalation, and shift handover notes—with zero access to financial or governance data.
+
+Architecture & MVP Strategy:
+
+Mobile: Kotlin Multiplatform (KMP) + Compose Multiplatform (Android & iOS) with role-aware UI and multi-building context switching.
+
+Backend: Modular REST API (Java Spring Boot or Python FastAPI) + PostgreSQL + object storage for receipts/photos + FCM/APNs push notifications.
+
+MVP Focus: Invite-based RBAC onboarding, building/unit setup, monthly fee ledger + payment tracking, announcements, issue reporting with photos, and porter parcel logging.

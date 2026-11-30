@@ -1,0 +1,40 @@
+Act as a Principal Software Architect and Full-Stack Engineer. I am building **VhodHub**, a residential condominium management platform tailored for European/Bulgarian apartment buildings (supporting building entrances / "вход", apartments, and ownership shares / "идеални части").
+
+### Tech Stack
+- **Backend:** [CHOOSE ONE: Java 21 + Spring Boot 3 (Spring Security, Spring Data JPA, Flyway) OR Python 3.12 + FastAPI (SQLAlchemy 2.0 async, Alembic, Pydantic v2)]
+- **Database:** PostgreSQL
+- **Storage & Notifications:** S3-compatible object storage (for issue photos & payment receipts) + Firebase Cloud Messaging (FCM) for push notifications
+- **Mobile Client:** Kotlin Multiplatform (KMP) + Compose Multiplatform (Ktor client, MVVM/MVI, Koin) targeting Android & iOS
+
+### Domain & Role Requirements (RBAC)
+A single user can belong to multiple buildings or apartments with different roles and switch active contexts:
+1. **MANAGER ("Домоуправител")** – Building-scoped:
+   - Manage building metadata (address, entrance, IBAN) and apartments (number, floor, resident count, ownership share %).
+   - Generate recurring monthly fees and one-off assessments split by: `EQUAL_PER_UNIT`, `PER_RESIDENT`, or `BY_OWNERSHIP_SHARE`.
+   - Record cash/bank payments, review uploaded payment proofs, and track unit balances/overdue amounts.
+   - Publish announcements (`INFO` / `URGENT`, audience: `ALL_RESIDENTS` or `OWNERS_ONLY`).
+   - Triage maintenance issues (`OPEN`, `IN_PROGRESS`, `RESOLVED`, `REJECTED`) and log repair costs.
+   - Manage documents and polls (`ALL` vs `OWNERS_ONLY`).
+2. **OWNER ("Собственик")** – Apartment-scoped:
+   - View unit fee ledger, building repair fund summary, and upload bank transfer receipt proofs.
+   - Invite/revoke tenants for their apartment and toggle whether tenants can see monthly operational fees.
+   - View all building documents and vote in polls.
+   - Report issues and receive parcel alerts.
+3. **TENANT ("Наемател")** – Apartment-scoped:
+   - View operational fees (if enabled by owner/manager), read public announcements/house rules, report common-area issues with photos, pre-authorize visitors, and receive parcel notifications.
+4. **PORTER ("Портиер")** – Building-scoped (strictly isolated from financial and governance data):
+   - Log received parcels for an apartment (triggering push notifications) and mark them collected.
+   - Log visitors/contractors and view pre-authorized guests.
+   - Use a restricted apartment directory (no private financial/governance visibility), log lobby issues, and write shift handover notes.
+
+### Your Task (Step-by-Step MVP Scaffolding)
+Start with **Phase 1: Backend Foundation & Core MVP**:
+1. Design the normalized **PostgreSQL database schema** (with Flyway/Alembic migration SQL) covering users, buildings, apartments, memberships/invites, fee templates, unit charges, payments, announcements, issues, documents, polls, parcel logs, and visitor logs.
+2. Define the **RBAC authorization matrix and middleware/guards** ensuring strict data isolation (especially blocking `PORTER` from all financial/governance endpoints and scoping `OWNER`/`TENANT` to their units).
+3. Scaffold the backend project structure and implement the **first end-to-end vertical slice**:
+   - Auth & Invite redemption + active building/role context resolution.
+   - Building & Apartment setup + Monthly Fee generation (supporting the 3 split rules) + Payment recording.
+   - Porter Parcel Logging endpoint + notification event trigger.
+4. Outline the corresponding **KMP shared module architecture** (API models, Ktor repository layer, role-based navigation state) ready to consume these endpoints.
+
+Confirm your assumptions briefly, then begin with Step 1 (Database Schema) and Step 2 (RBAC & Project Structure).

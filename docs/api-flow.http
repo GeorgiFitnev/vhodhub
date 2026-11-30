@@ -1,0 +1,143 @@
+### VhodHub — Step 3 vertical slice, runnable top-to-bottom (IntelliJ HTTP client / VS Code REST Client)
+@host = http://localhost:8080
+
+### 1. Manager registers
+# @name mgr
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "email": "ivan@example.bg", "password": "s3cretpass", "fullName": "Иван Петров" }
+
+> {% client.global.set("mgrToken", response.body.accessToken); %}
+
+### 2. Manager creates the building (becomes MANAGER) -> returns the membership/context
+# @name building
+POST {{host}}/api/v1/me/buildings
+Authorization: Bearer {{mgrToken}}
+Content-Type: application/json
+
+{ "name": "бл. 12", "addressLine": "ул. Витоша 15", "city": "София", "postalCode": "1000", "entrance": "А",
+  "iban": "BG80BNBG96611020345678", "bankName": "БНБ", "feeDueDay": 10 }
+
+> {% client.global.set("mgrCtx", response.body.membershipId); %}
+
+### 3. Apartments (shares sum to 100)
+POST {{host}}/api/v1/apartments
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "number": "1", "floor": 1, "residentCount": 2, "ownershipShare": 40.0 }
+
+###
+POST {{host}}/api/v1/apartments
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "number": "2", "floor": 1, "residentCount": 3, "ownershipShare": 35.0 }
+
+### 4. Over 100% must be rejected -> 422 OWNERSHIP_SHARE_EXCEEDS_100
+POST {{host}}/api/v1/apartments
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "number": "3", "floor": 2, "residentCount": 1, "ownershipShare": 30.0 }
+
+### 5. Monthly fee template (amounts in euro cents: 10000 = 100.00 EUR)
+POST {{host}}/api/v1/finance/fee-templates
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "name": "Поддръжка", "category": "OPERATIONAL", "splitRule": "PER_RESIDENT", "totalAmountMinor": 10000, "startPeriod": "2026-12-01" }
+
+### 6. Generate December (run twice: second call reports alreadyGenerated, creates nothing)
+POST {{host}}/api/v1/finance/charge-runs/monthly
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "period": "2026-12" }
+
+### 7. One-off assessment split by ownership share
+POST {{host}}/api/v1/finance/charge-runs/one-off
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "name": "Ремонт покрив", "category": "REPAIR_FUND", "splitRule": "BY_OWNERSHIP_SHARE", "totalAmountMinor": 150000, "dueDate": "2027-01-15" }
+
+### 8. Balances (take an apartmentId from step 3 and paste below)
+GET {{host}}/api/v1/finance/balances
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+
+### 9. Record a cash payment (FIFO-allocated to oldest due charges)
+POST {{host}}/api/v1/finance/payments
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "apartmentId": "<APARTMENT_ID>", "amountMinor": 5000, "method": "CASH", "paidOn": "2026-12-05", "reference": "квитанция 17" }
+
+### 10. Manager invites a porter -> raw code returned ONCE
+POST {{host}}/api/v1/invites
+Authorization: Bearer {{mgrToken}}
+X-Membership-Id: {{mgrCtx}}
+Content-Type: application/json
+
+{ "role": "PORTER" }
+
+### 11. Porter registers + redeems
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "email": "georgi@example.bg", "password": "s3cretpass", "fullName": "Георги Портиер" }
+
+> {% client.global.set("porterToken", response.body.accessToken); %}
+
+###
+POST {{host}}/api/v1/me/invites/redeem
+Authorization: Bearer {{porterToken}}
+Content-Type: application/json
+
+{ "code": "<CODE_FROM_STEP_10>" }
+
+> {% client.global.set("porterCtx", response.body.membershipId); %}
+
+### 12. Porter registers a device, reads the restricted directory, logs a parcel
+PUT {{host}}/api/v1/me/device-tokens
+Authorization: Bearer {{porterToken}}
+Content-Type: application/json
+
+{ "fcmToken": "demo-token-123", "platform": "ANDROID" }
+
+###
+GET {{host}}/api/v1/frontdesk/directory
+Authorization: Bearer {{porterToken}}
+X-Membership-Id: {{porterCtx}}
+
+###
+POST {{host}}/api/v1/frontdesk/parcels
+Authorization: Bearer {{porterToken}}
+X-Membership-Id: {{porterCtx}}
+Content-Type: application/json
+
+{ "apartmentId": "<APARTMENT_ID>", "carrier": "Speedy", "description": "Голям кашон" }
+
+### 13. ISOLATION CHECKS — all must be 403
+GET {{host}}/api/v1/finance/balances
+Authorization: Bearer {{porterToken}}
+X-Membership-Id: {{porterCtx}}
+
+###
+GET {{host}}/api/v1/apartments
+Authorization: Bearer {{porterToken}}
+X-Membership-Id: {{porterCtx}}
+
+###
+GET {{host}}/api/v1/finance/fund
+Authorization: Bearer {{porterToken}}
+X-Membership-Id: {{porterCtx}}

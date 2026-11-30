@@ -1,0 +1,7 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: vhodhub, POSTGRES_USER: vhodhub, POSTGRES_PASSWORD: vhodhub }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes: { pgdata: {} }
