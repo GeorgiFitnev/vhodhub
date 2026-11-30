@@ -53,6 +53,9 @@ class ApiExecutor(
     suspend inline fun <reified B : Any, reified T> post(path: String, body: B): Result<T> =
         call { http.post(path) { contentType(ContentType.Application.Json); setBody(body) } }
 
+    suspend inline fun <reified T> post(path: String): Result<T> =
+        call { http.post(path) }
+
     suspend inline fun <reified B : Any, reified T> put(path: String, body: B): Result<T> =
         call { http.put(path) { contentType(ContentType.Application.Json); setBody(body) } }
 

@@ -43,4 +43,11 @@ class NavModelTest {
         assertTrue(NavModel.tabs(ctx(Role.MANAGER), UnitFlags()).any { it.id == TabId.Billing })
         assertTrue(NavModel.tabs(ctx(Role.OWNER, "a1"), UnitFlags()).none { it.id == TabId.Billing })
     }
+
+    @Test fun weatherIsAvailableToResidentsButNotPorters() {
+        for (c in everyone.filter { it.role != Role.PORTER }) {
+            assertTrue(NavModel.tabs(c, UnitFlags(true)).flatMap { it.screens }.contains(Screen.Weather))
+        }
+        assertFalse(NavModel.tabs(ctx(Role.PORTER), UnitFlags(true)).flatMap { it.screens }.contains(Screen.Weather))
+    }
 }

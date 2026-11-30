@@ -16,6 +16,7 @@ enum class Screen(val zone: Zone, vararg allowed: Role) {
     MyLedger(Zone.FINANCE, OWNER, TENANT),             // TENANT additionally gated by UnitFlags.tenantCanViewFees
     Fund(Zone.FINANCE, MANAGER, OWNER),
     // general
+    Weather(Zone.GENERAL, MANAGER, OWNER, TENANT),
     BuildingInfo(Zone.GENERAL, MANAGER, OWNER, TENANT, PORTER),
     Apartments(Zone.GENERAL, MANAGER),
     Team(Zone.GENERAL, MANAGER, OWNER),                // OWNER sees/invites tenants of own unit only

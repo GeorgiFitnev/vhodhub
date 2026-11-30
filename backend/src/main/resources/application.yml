@@ -10,6 +10,10 @@ spring:
   jackson:
     default-property-inclusion: non_null
     serialization.write-dates-as-timestamps: false
+  task:
+    scheduling:
+      pool:
+        size: 2
 vhodhub:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-bytes!}
@@ -21,3 +25,6 @@ vhodhub:
   push:
     poll-ms: 3000
     max-attempts: 5
+  weather:
+    poll-ms: 21600000
+    initial-delay-ms: 1000

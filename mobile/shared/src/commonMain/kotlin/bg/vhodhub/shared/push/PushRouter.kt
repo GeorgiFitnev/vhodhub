@@ -21,6 +21,12 @@ object PushRouter {
                 val pick = candidates.firstOrNull { it.membershipId == active?.membershipId } ?: candidates.firstOrNull()
                 return pick?.let { PushTarget(it.membershipId, Screen.Parcels) }
             }
+            "WEATHER_ALERT" -> {
+                val buildingId = data["buildingId"] ?: return null
+                val candidates = contexts.filter { it.buildingId == buildingId && it.role in Screen.Weather.roles }
+                val pick = candidates.firstOrNull { it.membershipId == active?.membershipId } ?: candidates.firstOrNull()
+                return pick?.let { PushTarget(it.membershipId, Screen.Weather) }
+            }
             else -> return null          // unknown/newer type: ignore rather than guess
         }
     }

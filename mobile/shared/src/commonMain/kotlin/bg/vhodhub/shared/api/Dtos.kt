@@ -13,6 +13,8 @@ typealias Id = String
 @Serializable enum class FeeCategory { OPERATIONAL, REPAIR_FUND, OTHER }
 @Serializable enum class PaymentMethod { CASH, BANK_TRANSFER }
 @Serializable enum class ParcelStatus { AWAITING_PICKUP, COLLECTED }
+@Serializable enum class SnowCleaningAssignmentStatus { SCHEDULED, SKIPPED }
+@Serializable enum class WeatherHazard { HIGH_WIND, HEAVY_SNOW, HEAVY_RAIN }
 
 val Role.isApartmentScoped: Boolean get() = this == Role.OWNER || this == Role.TENANT
 
@@ -102,6 +104,45 @@ val Role.isApartmentScoped: Boolean get() = this == Role.OWNER || this == Role.T
     val status: ParcelStatus, val receivedAt: Instant, val collectedAt: Instant? = null, val collectedByName: String? = null,
 )
 @Serializable data class DirectoryEntry(val apartmentId: Id, val number: String, val floor: Int? = null, val residents: String = "")
+
+// ---------- snow cleaning ----------
+@Serializable data class CreateSnowCleaningSeasonRequest(val startDate: LocalDate, val endDate: LocalDate)
+@Serializable data class SwapSnowCleaningAssignmentsRequest(val firstDate: LocalDate, val secondDate: LocalDate)
+@Serializable data class SnowCleaningSettings(val enabled: Boolean)
+@Serializable data class SnowCleaningSeason(val id: Id, val startDate: LocalDate, val endDate: LocalDate)
+@Serializable data class SnowCleaningSeasonSchedule(
+    val id: Id,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val assignments: List<SnowCleaningAssignment>,
+)
+@Serializable data class SnowCleaningAssignment(
+    val id: Id,
+    val date: LocalDate,
+    val apartmentId: Id,
+    val apartmentNumber: String,
+    val scheduledApartmentId: Id,
+    val scheduledApartmentNumber: String,
+    val status: SnowCleaningAssignmentStatus,
+)
+
+// ---------- weather ----------
+@Serializable data class WeatherLocation(val latitude: Double, val longitude: Double)
+@Serializable data class WeatherForecast(
+    val fetchedAt: Instant,
+    val days: List<WeatherForecastDay>,
+)
+@Serializable data class WeatherForecastDay(
+    val date: LocalDate,
+    val weatherCode: Int,
+    val minTemperatureC: Double,
+    val maxTemperatureC: Double,
+    val precipitationProbability: Int,
+    val rainMm: Double,
+    val snowfallCm: Double,
+    val windGustKmh: Double,
+    val severeHazards: List<WeatherHazard>,
+)
 
 // ---------- error body ----------
 @Serializable data class ApiErrorBody(val error: String, val message: String? = null, val fields: Map<String, String>? = null)

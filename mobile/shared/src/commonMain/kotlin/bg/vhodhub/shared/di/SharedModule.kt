@@ -7,6 +7,7 @@ import bg.vhodhub.shared.api.createJson
 import bg.vhodhub.shared.app.AppViewModel
 import bg.vhodhub.shared.config.AppConfig
 import bg.vhodhub.shared.feature.parcels.ParcelsViewModel
+import bg.vhodhub.shared.feature.weather.WeatherViewModel
 import bg.vhodhub.shared.push.PushBridge
 import bg.vhodhub.shared.push.PushRegistrar
 import bg.vhodhub.shared.repo.*
@@ -40,6 +41,8 @@ fun sharedModule(config: AppConfig): Module = module {
     single { TeamRepository(get()) }
     single { FinanceRepository(get()) }
     single { FrontDeskRepository(get()) }
+    single { SnowCleaningRepository(get()) }
+    single { WeatherRepository(get()) }
 
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }          // app-lifetime scope
     single { SessionManager(get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -48,4 +51,5 @@ fun sharedModule(config: AppConfig): Module = module {
     viewModel { AppViewModel(get(), get()) }
     // Per-context ViewModels take the ContextDto as a parameter; the UI keys them by membershipId.
     viewModel { (ctx: ContextDto) -> ParcelsViewModel(ctx, get()) }
+    viewModel { (ctx: ContextDto) -> WeatherViewModel(ctx, get()) }
 }

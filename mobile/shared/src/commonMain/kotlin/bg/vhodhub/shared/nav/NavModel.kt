@@ -5,7 +5,7 @@ import bg.vhodhub.shared.api.Role
 import bg.vhodhub.shared.api.Role.*
 import bg.vhodhub.shared.session.UnitFlags
 
-enum class TabId { Home, Billing, Building, Parcels, Directory }
+enum class TabId { Home, Billing, Building, Parcels, Directory, Weather }
 
 /** One bottom-bar tab: a root screen plus screens reachable from it. */
 data class TabSpec(val id: TabId, val root: Screen, val reachable: List<Screen> = emptyList()) {
@@ -24,16 +24,19 @@ object NavModel {
             TabSpec(TabId.Billing, Screen.FeeTemplates, listOf(Screen.ChargeRuns, Screen.RecordPayment)),
             TabSpec(TabId.Building, Screen.Apartments, listOf(Screen.Team, Screen.BuildingInfo)),
             TabSpec(TabId.Parcels, Screen.Parcels, listOf(Screen.Directory)),
+            TabSpec(TabId.Weather, Screen.Weather),
         )
         OWNER -> listOf(
             TabSpec(TabId.Home, Screen.MyLedger, listOf(Screen.Fund)),
             TabSpec(TabId.Building, Screen.BuildingInfo, listOf(Screen.Team)),
             TabSpec(TabId.Parcels, Screen.Parcels),
+            TabSpec(TabId.Weather, Screen.Weather),
         )
         TENANT -> buildList {
             if (flags.tenantCanViewFees) add(TabSpec(TabId.Home, Screen.MyLedger))
             add(TabSpec(TabId.Building, Screen.BuildingInfo))
             add(TabSpec(TabId.Parcels, Screen.Parcels))
+            add(TabSpec(TabId.Weather, Screen.Weather))
         }
         PORTER -> listOf(
             TabSpec(TabId.Parcels, Screen.Parcels, listOf(Screen.LogParcel)),

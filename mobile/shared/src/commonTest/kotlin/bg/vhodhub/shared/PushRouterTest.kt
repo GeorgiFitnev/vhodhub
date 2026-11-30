@@ -22,6 +22,16 @@ class PushRouterTest {
         assertEquals(owner3.membershipId, t.membershipId)
     }
 
+    @Test fun weatherAlertOpensTheMatchingBuildingWithoutSelectingPorterContext() {
+        val porter = ctx(Role.PORTER, building = "b1")
+        val t = PushRouter.resolve(mapOf("type" to "WEATHER_ALERT", "buildingId" to "b1"),
+            listOf(porter, owner3, manager), active = tenant9)!!
+        assertEquals(Screen.Weather, t.screen)
+        assertEquals(manager.membershipId, t.membershipId)
+        assertNull(PushRouter.resolve(mapOf("type" to "WEATHER_ALERT", "buildingId" to "b1"),
+            listOf(porter), active = porter))
+    }
+
     @Test fun ignoresApartmentsTheUserNoLongerBelongsTo_andUnknownTypes() {
         assertNull(PushRouter.resolve(mapOf("type" to "PARCEL_RECEIVED", "apartmentId" to "apt-404"), all, manager))
         assertNull(PushRouter.resolve(mapOf("type" to "SOMETHING_NEW"), all, manager))

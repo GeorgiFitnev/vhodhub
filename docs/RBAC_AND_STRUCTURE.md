@@ -1,4 +1,4 @@
-# VhodHub — RBAC Matrix & Backend Structure (Java 21 / Spring Boot 3)
+# VhodHub — RBAC Matrix & Backend Structure (Java 25 / Spring Boot 3)
 
 ## 1. Context model
 - JWT (`sub` = userId) proves **who**. Header `X-Membership-Id` selects the **active context** (one membership = building + role + optional apartment).
@@ -43,6 +43,16 @@
 | Visitors | R | own pre-authorize/cancel | own pre-authorize/cancel | log walk-ins, R pre-authorized |
 | Shift handover notes | R | — | — | RW |
 | Notifications inbox / device tokens | own | own | own | own |
+| Snow-cleaning rota | RW | R | R | — |
+| Weather forecast / severe alerts | R | R | R | — |
+
+Snow cleaning is disabled by default. A manager must opt a building in with
+`PUT /api/v1/snow-cleaning/settings` and `{"enabled":true}` before seasons can
+be created or viewed. Snow-cleaning seasons are generated for an explicit date range (maximum 366 days).
+All apartments present at generation are snapshotted and assigned once per calendar day,
+cycling in apartment-number order. Managers can swap two scheduled dates, skip a date
+without shifting later assignments, or reinstate a skipped date. Overlapping seasons
+within one building are rejected.
 
 ## 4. URL zoning
 ```
@@ -52,6 +62,7 @@
 /api/v1/finance/**       MANAGER | OWNER | TENANT   (never PORTER)
 /api/v1/governance/**    MANAGER | OWNER | TENANT   (announcements, documents, polls; never PORTER)
 /api/v1/issues           all roles (service filters by role/scope)
+/api/v1/snow-cleaning/** MANAGER (create/edit); MANAGER, OWNER, TENANT (read); never PORTER
 /api/v1/frontdesk/**     PORTER (+ MANAGER read, OWNER/TENANT own parcels & visitor pre-auth)
 ```
 
@@ -66,12 +77,13 @@ backend/
    ├─ identity/      user, auth (login/refresh), invite (create/redeem/revoke), membership (MembershipLookup impl)
    ├─ building/      building, apartment (+ share validation)
    ├─ finance/       feetemplate, chargerun (SplitCalculator), payment (record/review/allocate FIFO), balance
+   ├─ snow/          dated snow-cleaning rota generation, manager overrides, resident read access
    ├─ governance/    announcement, document, poll
    ├─ issues/        issue, photo, expense
    ├─ frontdesk/     parcel, visitor, shiftnote, directory   (own DTOs, no imports from finance/governance)
    ├─ notification/  Notifier (writes outbox row), FcmDispatcher (@Scheduled, SKIP LOCKED), DeviceToken
    └─ storage/       S3 presigned upload/download
-src/main/resources/db/migration/V1__core_schema.sql
+src/main/resources/db/migration/V1__core_schema.sql through V5__snow_cleaning_opt_in.sql
 src/test/java/bg/vhodhub/security/PolicyInvariantTest.java
 ```
 Add an ArchUnit rule: `frontdesk..` must not depend on `finance..` or `governance..`.
@@ -82,3 +94,16 @@ Add an ArchUnit rule: `frontdesk..` must not depend on `finance..` or `governanc
 - `PER_RESIDENT` → basis `resident_count` (apartments with 0 residents pay 0)
 - `BY_OWNERSHIP_SHARE` → basis `ownership_share` (requires shares > 0)
 The basis used is stored in `unit_charges.basis_value` for auditability.
+
+## 7. Snow-cleaning rota API
+All routes use the active building context (`X-Membership-Id`).
+- `GET /api/v1/snow-cleaning/settings` (MANAGER, OWNER, TENANT) reports whether the building opted in; `PUT /api/v1/snow-cleaning/settings` (MANAGER) enables or disables the rota.
+- `POST /api/v1/snow-cleaning/seasons` (MANAGER): body `{"startDate":"2026-12-01","endDate":"2027-03-31"}`; generates one assignment per calendar day, cycling through the apartments present when the season is created.
+- `GET /api/v1/snow-cleaning/seasons` and `GET /api/v1/snow-cleaning/seasons/{id}/assignments` (MANAGER, OWNER, TENANT): view the building rota.
+- `POST /api/v1/snow-cleaning/seasons/{id}/swap` (MANAGER): body `{"firstDate":"2026-12-01","secondDate":"2026-12-02"}`; swaps the responsible apartments on two scheduled dates.
+- `POST /api/v1/snow-cleaning/seasons/{id}/assignments/{date}/skip` and `/reinstate` (MANAGER): change that date's status without shifting later turns.
+
+Season dates are inclusive, must not overlap another season in the same building, and are limited to 366 days. PORTER is denied by both the role policy and the front-desk-only URL allowlist.
+
+## 8. Weather forecast and alerts
+Managers set the building latitude/longitude with `PUT /api/v1/weather/location`; these coordinates are sent to Open-Meteo, but the street address is not. `GET /api/v1/weather/forecast` is available to MANAGER, OWNER, and TENANT, and `POST /api/v1/weather/refresh` lets a manager fetch an update immediately. Configured buildings refresh every six hours and cache a seven-day forecast. New severe hazards create an in-app notification and push at most once per hazard per forecast date for active managers, owners, and tenants; porters are excluded. Thresholds are wind gusts >= 70 km/h, daily snowfall >= 10 cm, and daily rain >= 30 mm.

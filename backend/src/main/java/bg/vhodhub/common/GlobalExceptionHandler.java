@@ -1,6 +1,7 @@
 package bg.vhodhub.common;
 
 import bg.vhodhub.security.RoleAuthorizationInterceptor.ContextRequiredException;
+import bg.vhodhub.weather.WeatherProviderException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,6 +24,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiError> denied(AccessDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError("FORBIDDEN", null, null));   // never echo internal reason
+    }
+
+    @ExceptionHandler(WeatherProviderException.class)
+    ResponseEntity<ApiError> weatherProvider(WeatherProviderException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ApiError("WEATHER_PROVIDER_UNAVAILABLE", "Weather forecast is temporarily unavailable", null));
     }
 
     @ExceptionHandler(ContextRequiredException.class)
